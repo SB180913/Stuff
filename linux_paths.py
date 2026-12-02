@@ -5,6 +5,8 @@ Resolve path components recursively, ensuring each destination is a directory.
 
 
 def linux_paths(tree, current_path, check_path):
+    roots = [directory for directory in tree if "/" not in directory]
+
     def resolve(parts, path):
         if not parts:
             return path
@@ -15,14 +17,19 @@ def linux_paths(tree, current_path, check_path):
         if part == "..":
             return resolve(parts[1:], path.rpartition("/")[0])
 
-        path = f"{path}/{part}" if path else part
-        if path not in tree:
+        children = tree[path] if path in tree else roots if not path else []
+        if part not in children:
             return None
-        return resolve(parts[1:], path)
+        next_path = f"{path}/{part}" if path else part
+        return resolve(parts[1:], next_path)
 
     start = resolve(current_path.split("/"), "")
     if start is None:
         return False
+
+    command = check_path.split(maxsplit=1)
+    if command and command[0] == "cd":
+        check_path = command[1] if len(command) > 1 else "."
 
     base = "" if check_path.startswith("/") else start
     return resolve(check_path.split("/"), base) is not None
